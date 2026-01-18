@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "../core/pz_log.h"
+#include "../core/pz_mem.h"
 #include "../core/pz_platform.h"
 
 // Create campaign manager
@@ -137,7 +138,7 @@ pz_campaign_load(pz_campaign_manager *mgr, const char *path)
         line = next;
     }
 
-    free(content);
+    pz_free(content);
 
     // Validate
     if (mgr->campaign.map_count == 0) {

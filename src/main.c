@@ -3,13 +3,16 @@
  */
 
 #include <ctype.h>
+#include <execinfo.h>
 #include <math.h>
+#include <signal.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 
 #include "third_party/sokol/sokol_app.h"
 
@@ -1568,8 +1571,52 @@ parse_args(int argc, char *argv[])
 }
 
 static void
+crash_handler(int sig)
+{
+    void *buffer[100];
+    int nframes = backtrace(buffer, 100);
+    char **symbols = backtrace_symbols(buffer, nframes);
+
+    fprintf(stderr, "\n");
+    fprintf(stderr, "=========================================\n");
+    fprintf(stderr, "CRASH DETECTED (signal %d)\n", sig);
+    fprintf(stderr, "=========================================\n");
+    fprintf(stderr, "Stack trace:\n");
+
+    for (int i = 0; i < nframes; i++) {
+        fprintf(stderr, "  #%d: %p", i, buffer[i]);
+        if (symbols && symbols[i]) {
+            fprintf(stderr, " %s", symbols[i]);
+        }
+        fprintf(stderr, "\n");
+    }
+
+    fprintf(stderr, "\nPlease report this crash with the stack trace above.\n");
+    fprintf(stderr, "=========================================\n");
+
+    if (symbols) {
+        free(symbols);
+    }
+
+    fflush(stderr);
+    _exit(1);
+}
+
+static void
+register_crash_handlers(void)
+{
+    signal(SIGSEGV, crash_handler);
+    signal(SIGABRT, crash_handler);
+    signal(SIGFPE, crash_handler);
+    signal(SIGBUS, crash_handler);
+    signal(SIGILL, crash_handler);
+}
+
+static void
 app_init(void)
 {
+    register_crash_handlers();
+
     int width = sapp_width();
     int height = sapp_height();
 
